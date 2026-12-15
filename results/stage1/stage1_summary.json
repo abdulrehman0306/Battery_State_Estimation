@@ -1,0 +1,56 @@
+{
+  "reference_capacity_ah": 2.7782,
+  "drive_cycle_files": 70,
+  "usable_drive_cycle_files": 62,
+  "excluded": [
+    {
+      "ambient_temperature_c": -10,
+      "drive_cycle": "Mixed4",
+      "problems": "logging gap of 416 s"
+    },
+    {
+      "ambient_temperature_c": 10,
+      "drive_cycle": "LA92",
+      "problems": "missing values; test restarted (time jumps back); logging gap of 155 s"
+    },
+    {
+      "ambient_temperature_c": 25,
+      "drive_cycle": "HWFET",
+      "problems": "only 0.00 Ah discharged"
+    },
+    {
+      "ambient_temperature_c": 40,
+      "drive_cycle": "Mixed4",
+      "problems": "cell started at 23 degC; only 0.19 Ah discharged"
+    },
+    {
+      "ambient_temperature_c": 40,
+      "drive_cycle": "Mixed5",
+      "problems": "cell started at 24 degC; only 0.19 Ah discharged"
+    },
+    {
+      "ambient_temperature_c": 40,
+      "drive_cycle": "Mixed6",
+      "problems": "cell started at 23 degC; only 0.19 Ah discharged"
+    },
+    {
+      "ambient_temperature_c": 40,
+      "drive_cycle": "Mixed7",
+      "problems": "cell started at 23 degC; only 0.19 Ah discharged"
+    },
+    {
+      "ambient_temperature_c": 40,
+      "drive_cycle": "Mixed8",
+      "problems": "cell started at 23 degC; only 0.19 Ah discharged"
+    }
+  ],
+  "largest_counter_minus_integrated_ah_in_usable_files": 0.0082,
+  "end_soc_percent_by_temperature": {
+    "-20": 43.8,
+    "-10": 23.4,
+    "0": 15.8,
+    "10": 13.3,
+    "25": 7.4,
+    "40": 9.9
+  }
+}

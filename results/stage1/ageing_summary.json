@@ -1,0 +1,46 @@
+{
+  "cells": 228,
+  "test_conditions": 76,
+  "cells_per_type": {
+    "cyclic": 144,
+    "calendar": 48,
+    "profile": 36
+  },
+  "checkups": 3999,
+  "cold_checkups_removed": [
+    {
+      "cell_id": "P026-1",
+      "checkup_number": 11,
+      "start_temperature_c": 1.66
+    },
+    {
+      "cell_id": "P026-2",
+      "checkup_number": 11,
+      "start_temperature_c": 2.56
+    },
+    {
+      "cell_id": "P026-3",
+      "checkup_number": 11,
+      "start_temperature_c": 1.28
+    }
+  ],
+  "checkups_per_cell_min_median_max": [
+    2,
+    16,
+    29
+  ],
+  "first_capacity_ah_min_mean_max": [
+    2.8986,
+    2.9229,
+    2.9442
+  ],
+  "test_period": [
+    "2022-10-13",
+    "2024-05-31"
+  ],
+  "lowest_last_soh_percent": 32.1,
+  "cells_below_80_percent_soh": 171,
+  "capacity_rises_between_checkups": 24,
+  "largest_capacity_rise_ah": 0.0363,
+  "pulse_tests_at_50_soc": 3980
+}

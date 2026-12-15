@@ -1,0 +1,5 @@
+# Raw data is downloaded by scripts/download_data.py and never committed.
+data/raw/
+__pycache__/
+.pytest_cache/
+*.part
