@@ -1,0 +1,23 @@
+{
+  "reference_capacity_ah": 2.7782,
+  "ocv_rest_points": 63,
+  "ocv_max_miss_at_rest_points_mv": 1.38,
+  "lowest_measured_ocv_soc_percent": {
+    "-20": 24.0,
+    "-10": 13.5,
+    "0": 13.5,
+    "10": 11.0,
+    "25": 2.5,
+    "40": 8.0
+  },
+  "fitted_soc_levels": 57,
+  "hppc_fit_rmse_mv_median": {
+    "1rc": 6.34,
+    "2rc": 4.36
+  },
+  "drive_cycles_checked": 62,
+  "rmse_all_samples_mv": {
+    "1rc": 58.79,
+    "2rc": 61.67
+  }
+}
