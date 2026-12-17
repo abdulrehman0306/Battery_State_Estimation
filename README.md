@@ -181,3 +181,123 @@ Over the 62 drive cycles (0.8 to 4.4 hours each). Per-cycle and per-temperature 
 ![Final error against cycle length](results/stage3/final_error_vs_duration.png)
 
 These are the two weaknesses the Kalman filter in Stage 4 is meant to fix. It uses the Stage 2 model to compare the measured voltage with the voltage the estimated SOC should give, and corrects the SOC.
+
+## Stage 4: extended Kalman filter
+
+`python scripts/ekf_synthetic_example.py` runs the teaching example; `python scripts/run_stage4.py` tunes and runs the filter on the drive cycles and makes the tables and plots in [results/stage4](results/stage4). Code: [src/ekf.py](src/ekf.py).
+
+### How it works
+
+The filter keeps an estimate of the state (SOC and the RC voltages of the Stage 2 model) and a number for how unsure it is about it (the covariance P). For every sample it does two things:
+
+1. **Predict.** Move the state on with the model: the SOC by coulomb counting, the RC voltages by their step response. The prediction is never perfect, so the uncertainty grows a little, by the process noise Q.
+2. **Correct.** The model says what the voltage should be for the predicted state. The measured voltage differs from it; this difference is the innovation. The filter moves the state by the Kalman gain times the innovation. The gain compares the state uncertainty P with the voltage noise R. If the state is unsure and the voltage reliable, the gain is large and the voltage wins; if the opposite, the gain is small and the prediction wins.
+
+"Extended" means the voltage is not a straight-line function of SOC (the OCV curve bends). At each step the filter uses the slope dOCV/dSOC at its current estimate, as if the curve were straight there.
+
+### Synthetic example (made-up cell and data)
+
+A made-up cell with a straight-line OCV and only a resistor, made-up measurements with a 30 mA current sensor offset and 10 mV voltage noise, and a filter that starts at 60 % when the truth is 90 %. Clearly labelled as synthetic; nothing else depends on it. The first steps are in [synthetic_example_first_steps.csv](results/stage4/synthetic_example_first_steps.csv):
+
+- **The first voltage reading.** It is 212 mV above what 60 % SOC would give. The filter is very unsure (20 %), so the gain is large and the SOC jumps to 90.1 %. The uncertainty falls from 20 % to 1.4 %.
+- **After that.** The gain shrinks to a small value, so each reading only trims the estimate.
+- **After one hour.** The EKF is 0.34 % off. Coulomb counting from the same wrong start, with the same offset sensor, is 29 % off.
+
+A test checks that this hand-written one-state filter and the project filter give the same SOC on the same data.
+
+![Synthetic example](results/stage4/synthetic_example.png)
+
+### Tuning on the real data, without touching the test set
+
+The drive cycles are split once, and the same split is used for the neural network in Stage 5:
+
+- **Tuning set:** the eight Mixed cycles (40 usable files).
+- **Test set:** UDDS, HWFET, LA92 and US06 (22 usable files).
+
+The noise settings are chosen on the tuning set only.
+
+Two settings are tuned:
+
+- **Voltage noise.** How far the measured voltage may sit from the model voltage. This must cover model error, not just sensor noise.
+- **SOC noise.** How fast the coulomb counting prediction loses accuracy.
+
+Each combination is scored by SOC RMSE on the tuning cycles, averaged over three situations a BMS meets:
+
+- **Right start:** the cell is full and the filter knows it.
+- **Wrong start:** the filter believes 60 % while the cell is full.
+- **Sensor offset:** a 50 mA current sensor offset, added on purpose as in Stage 3.
+
+A first tuning run scored only the two start situations. Its best SOC noise was the smallest value tried, which means "trust coulomb counting completely". On this lab data that is no surprise: the reference SOC is itself a coulomb count from the tester's own sensor. But such a filter drifts with a real sensor offset just as coulomb counting does. So the offset situation was added and the grid widened. The chosen 2RC settings did not change.
+
+| Model | Voltage noise | SOC noise | Tuning score (mean SOC RMSE) |
+|---|---|---|---|
+| 1RC | 50 mV | 0.01 % per √h | 1.90 % |
+| 2RC | 50 mV | 0.1 % per √h | 1.27 % |
+
+The other settings are fixed, not tuned:
+
+- RC voltage noise: 1 mV per √s.
+- Start uncertainty: 20 % SOC and 10 mV.
+
+The 2RC model scores better, so it is the main result. The chosen voltage noise of 50 mV is close to the Stage 2 model's voltage error on the drive cycles (34 to 115 mV RMSE). The filter has learnt not to trust the model voltage more than the model deserves. Below 0.1 % per √h the score hardly changes.
+
+![Tuning grid](results/stage4/tuning_grid.png)
+
+### Results on the test cycles
+
+SOC error in % SOC for the EKF with the 2RC model, on all 22 test cycles:
+
+- "Within 5 %" is the time until the 60 % start first comes within 5 % of the reference.
+- "Max after 1 min" ignores the first minute, so it shows the error once the filter has settled.
+
+| Temperature | Cycle | Right start RMSE | Right start max | 60 % start RMSE | 60 % start: within 5 % after (s) | 60 % start: max after 1 min | +50 mA offset RMSE | +50 mA offset max |
+|---|---|---|---|---|---|---|---|---|
+| -20 °C | UDDS | 1.05 | 1.39 | 1.78 | 0.0 | 2.03 | 2.09 | 3.67 |
+| -20 °C | HWFET | 1.19 | 1.41 | 1.19 | 0.0 | 1.41 | 0.72 | 1.69 |
+| -20 °C | LA92 | 0.33 | 1.65 | 0.34 | 0.0 | 1.66 | 1.20 | 2.26 |
+| -20 °C | US06 | 4.33 | 5.60 | 3.90 | 0.0 | 6.24 | 4.32 | 6.44 |
+| -10 °C | UDDS | 0.60 | 0.79 | 0.33 | 0.0 | 0.53 | 3.13 | 5.17 |
+| -10 °C | HWFET | 0.49 | 0.78 | 0.49 | 0.0 | 0.78 | 0.95 | 1.81 |
+| -10 °C | LA92 | 0.45 | 0.64 | 0.65 | 0.0 | 1.04 | 1.70 | 3.24 |
+| -10 °C | US06 | 0.44 | 1.80 | 1.19 | 0.0 | 3.26 | 1.39 | 2.15 |
+| 0 °C | UDDS | 0.17 | 0.50 | 0.17 | 0.1 | 0.49 | 3.04 | 4.84 |
+| 0 °C | HWFET | 0.33 | 0.82 | 0.32 | 0.1 | 0.60 | 1.17 | 2.16 |
+| 0 °C | LA92 | 0.38 | 1.00 | 0.38 | 0.1 | 1.00 | 1.36 | 2.52 |
+| 0 °C | US06 | 0.64 | 1.38 | 0.59 | 0.1 | 1.24 | 1.13 | 2.20 |
+| 10 °C | UDDS | 0.33 | 0.59 | 0.40 | 0.3 | 0.64 | 2.32 | 4.03 |
+| 10 °C | HWFET | 0.65 | 1.20 | 0.56 | 0.3 | 0.97 | 1.51 | 2.65 |
+| 10 °C | US06 | 0.76 | 1.34 | 0.74 | 0.3 | 1.35 | 1.24 | 1.81 |
+| 25 °C | UDDS | 0.19 | 0.35 | 0.24 | 0.6 | 0.47 | 2.27 | 4.31 |
+| 25 °C | LA92 | 0.56 | 0.87 | 0.46 | 0.5 | 0.83 | 2.09 | 3.38 |
+| 25 °C | US06 | 1.88 | 3.21 | 1.69 | 0.6 | 2.98 | 2.48 | 3.95 |
+| 40 °C | UDDS | 0.16 | 0.32 | 0.22 | 1.2 | 0.62 | 2.00 | 3.84 |
+| 40 °C | HWFET | 0.94 | 1.32 | 0.82 | 1.2 | 1.19 | 1.65 | 2.66 |
+| 40 °C | LA92 | 0.31 | 0.54 | 0.26 | 1.2 | 0.59 | 1.61 | 2.83 |
+| 40 °C | US06 | 1.47 | 2.28 | 1.28 | 1.2 | 2.09 | 2.03 | 3.14 |
+
+All cycles (tuning set included) and the 1RC results are in [ekf_errors.csv](results/stage4/ekf_errors.csv).
+
+Mean over the test cycles, against coulomb counting from Stage 3 in the same three situations:
+
+| Situation | Coulomb counting: mean RMSE | EKF 2RC: mean RMSE | Coulomb counting: worst error | EKF 2RC: worst error |
+|---|---|---|---|---|
+| Right start | 0.05 % | 0.80 % | 0.30 % | 5.6 % |
+| Starts at 60 % (truth 100 %) | 40.04 % | 0.82 % | 40.3 % | 14.0 % (first second), 6.2 % after 1 min |
+| +50 mA sensor offset | 2.14 % | 1.88 % | 7.9 % | 6.4 % |
+
+![SOC RMSE by temperature](results/stage4/soc_rmse_by_temperature.png)
+
+**What this shows.**
+
+- **Wrong start: fixed in about a second.** Coulomb counting stays 40 % off. The EKF comes within 5 % in at most 1.2 s on every test cycle. Every drive cycle starts from a full cell at rest, so the first voltage reading is close to the OCV, and the OCV says "full". How far the first correction goes depends on the OCV slope at the wrong estimate (the straight-line approximation), so at some temperatures it takes a few samples.
+- **Right start: worse than coulomb counting here.** On this data, coulomb counting with a lab-grade sensor is the reference itself, so any correction can only add error. The EKF's corrections come from a model whose voltage is off by 34 to 115 mV RMSE (Stage 2). Between 30 and 60 % SOC the OCV changes by about 8 mV per % SOC at 25 °C, so that is several % SOC. Mean RMSE 0.80 %, worst 5.6 %, on US06 at -20 °C, where the Stage 2 model is weakest.
+- **Sensor offset: partly fixed.** On the ten test cycles longer than 2 hours, the mean error at the end falls from 5.8 % (coulomb counting) to 3.7 % (EKF). On the short, aggressive US06 cycles the EKF is worse than coulomb counting with the offset. The offset has had little time to build up there, while the model error at high current is large.
+- **1RC against 2RC.** With the 1RC model the filter is much worse in the cold: 5.8 % mean RMSE at -20 °C, 14.0 % on US06. That is against 1.7 % mean RMSE at -20 °C with 2RC. Yet in Stage 2 the two models had about the same voltage RMSE at -20 °C (117 and 115 mV). Voltage RMSE alone did not predict which model makes the better filter; why is not tested here.
+
+The EKF is only as good as its model. It removes the errors that coulomb counting cannot see (start, offset), but it adds the model's own error.
+
+![EKF on UDDS at 25 °C](results/stage4/ekf_udds_25degc.png)
+
+![EKF on UDDS at -20 °C](results/stage4/ekf_udds_n20degc.png)
+
+![Recovery from a 60 % start](results/stage4/recovery_from_60.png)

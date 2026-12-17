@@ -1,0 +1,61 @@
+{
+  "tuning_cycles": 40,
+  "test_cycles": 22,
+  "chosen_settings": {
+    "1rc": {
+      "voltage_noise_mv": 50.0,
+      "soc_noise_percent_per_sqrt_h": 0.01,
+      "tuning_score_percent": 1.902
+    },
+    "2rc": {
+      "voltage_noise_mv": 50.0,
+      "soc_noise_percent_per_sqrt_h": 0.1,
+      "tuning_score_percent": 1.265
+    }
+  },
+  "main_model": "2rc",
+  "test_set": {
+    "1rc_start_100": {
+      "cycles": 22,
+      "mean_rmse_percent": 1.638,
+      "worst_max_abs_error_percent": 14.876,
+      "worst_recovery_time_s": 0.0,
+      "worst_max_abs_error_after_1min_percent": 14.876
+    },
+    "1rc_start_60": {
+      "cycles": 22,
+      "mean_rmse_percent": 1.618,
+      "worst_max_abs_error_percent": 14.853,
+      "worst_recovery_time_s": 0.8,
+      "worst_max_abs_error_after_1min_percent": 14.853
+    },
+    "1rc_offset_plus_50ma": {
+      "cycles": 22,
+      "mean_rmse_percent": 3.126,
+      "worst_max_abs_error_percent": 15.015,
+      "worst_recovery_time_s": 0.0,
+      "worst_max_abs_error_after_1min_percent": 15.015
+    },
+    "2rc_start_100": {
+      "cycles": 22,
+      "mean_rmse_percent": 0.802,
+      "worst_max_abs_error_percent": 5.596,
+      "worst_recovery_time_s": 0.0,
+      "worst_max_abs_error_after_1min_percent": 5.596
+    },
+    "2rc_start_60": {
+      "cycles": 22,
+      "mean_rmse_percent": 0.818,
+      "worst_max_abs_error_percent": 14.002,
+      "worst_recovery_time_s": 1.2,
+      "worst_max_abs_error_after_1min_percent": 6.236
+    },
+    "2rc_offset_plus_50ma": {
+      "cycles": 22,
+      "mean_rmse_percent": 1.881,
+      "worst_max_abs_error_percent": 6.442,
+      "worst_recovery_time_s": 0.0,
+      "worst_max_abs_error_after_1min_percent": 6.442
+    }
+  }
+}

@@ -1,0 +1,7 @@
+condition,method,cycles,mean_rmse_percent,worst_max_abs_error_percent,mean_abs_final_error_percent
+start_100,coulomb counting,22,0.050,0.296,0.079
+start_100,EKF 2RC,22,0.802,5.596,0.959
+start_60,coulomb counting,22,40.040,40.296,40.074
+start_60,EKF 2RC,22,0.818,14.002,0.986
+offset_plus_50ma,coulomb counting,22,2.143,7.910,3.717
+offset_plus_50ma,EKF 2RC,22,1.881,6.442,2.941
