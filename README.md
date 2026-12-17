@@ -301,3 +301,79 @@ The EKF is only as good as its model. It removes the errors that coulomb countin
 ![EKF on UDDS at -20 °C](results/stage4/ekf_udds_n20degc.png)
 
 ![Recovery from a 60 % start](results/stage4/recovery_from_60.png)
+
+## Stage 5: neural network, and all methods compared
+
+`python scripts/run_stage5.py` trains the networks, tests them, and makes the comparison in [results/stage5](results/stage5). Code: [src/neural_network.py](src/neural_network.py).
+
+### What the network does
+
+A small feedforward network: 9 inputs, two layers of 32 neurons, one output (SOC). At every moment it sees:
+
+- voltage, current and cell temperature right now;
+- the average voltage and the average current over the last 10 s, 100 s and 1000 s.
+
+The averages are its memory. A voltage under load depends on what the current did just before (the RC voltages of the Stage 2 model), so a voltage alone says little about SOC. The averages only look backwards, so the network could run in a BMS as the data arrives.
+
+The network learns by changing its weights to reduce the SOC error on the training cycles. It never counts charge and has no start value. So a wrong start does not exist for it, but it also cannot use coulomb counting.
+
+### How the data is split
+
+Never by random samples: samples one second apart on the same cycle are almost the same, so a random split would test the network on data it has in effect already seen. The split is by drive cycle and temperature:
+
+- **Training:** Mixed1 to Mixed6.
+- **Validation:** Mixed7 and Mixed8. Used only to decide when to stop training ("early stopping"): training stops when the validation error has not improved for 30 passes, and the weights with the best validation error are kept. Without this the network learns the training cycles by heart.
+- **Test:** UDDS, HWFET, LA92 and US06, the same 22 files as in Stage 4. Not used for any choice.
+
+To test an unseen temperature, two networks are trained, each without one temperature:
+
+- **Main network:** never sees 10 °C, a temperature between the training temperatures.
+- **Second network:** never sees -20 °C, colder than anything it was trained on.
+
+Each is trained three times with different random starting weights (seeds), because the result depends on them. Numbers below are the mean over the three seeds. The network settings (inputs, size, learning rate, stopping rule) were picked once and not tuned. One trial run with the same settings, used to check the code, printed test-set errors; nothing was changed after it.
+
+![Training history](results/stage5/nn_training.png)
+
+The training error keeps falling, but the validation error stops improving after 6 to 17 passes. From there on, the network gets better only on the cycles it trains on.
+
+### Unseen temperature
+
+SOC RMSE on the test cycles at the left-out temperature, right start:
+
+| Temperature | Network that never saw it | Network that saw it |
+|---|---|---|
+| 10 °C (inside the training range) | 2.27 % (seeds 1.80 to 2.60) | 1.50 % (seeds 1.29 to 1.76) |
+| -20 °C (outside the training range) | 5.95 % (seeds 4.41 to 6.83) | 3.29 % (seeds 3.11 to 3.51) |
+
+Between two known temperatures the network gets somewhat worse; below the coldest one it gets much worse. It can only repeat patterns it has seen, and the cell at -20 °C behaves unlike the cell at -10 °C (R0 about 130 mΩ against 69 mΩ at -10 °C, Stage 2). The two networks also differ in which other temperature they lack, so this is a rough comparison.
+
+### All three methods
+
+SOC RMSE in %, mean over the test cycles at each temperature, and the worst single error on any test cycle. Neural network = main network (never saw 10 °C), mean of three seeds. Coulomb counting and EKF numbers are from Stages 3 and 4, on the same cycles.
+
+| Situation | Method | -20 °C | -10 °C | 0 °C | 10 °C | 25 °C | 40 °C | All test cycles | Worst error |
+|---|---|---|---|---|---|---|---|---|---|
+| Right start | coulomb counting | 0.05 | 0.04 | 0.06 | 0.04 | 0.04 | 0.06 | 0.05 | 0.3 |
+| Right start | EKF 2RC | 1.73 | 0.49 | 0.38 | 0.58 | 0.88 | 0.72 | 0.80 | 5.6 |
+| Right start | neural network | 3.29 | 3.02 | 2.03 | 2.27 | 2.21 | 1.83 | 2.46 | 14.6 |
+| Starts at 60 % | coulomb counting | 40.03 | 40.03 | 40.06 | 40.04 | 40.03 | 40.05 | 40.04 | 40.3 |
+| Starts at 60 % | EKF 2RC | 1.80 | 0.67 | 0.37 | 0.57 | 0.80 | 0.64 | 0.82 | 14.0 |
+| Starts at 60 % | neural network | 3.29 | 3.02 | 2.03 | 2.27 | 2.21 | 1.83 | 2.46 | 14.6 |
+| +50 mA offset | coulomb counting | 1.37 | 1.93 | 2.14 | 2.27 | 2.86 | 2.50 | 2.14 | 7.9 |
+| +50 mA offset | EKF 2RC | 2.08 | 1.79 | 1.68 | 1.69 | 2.28 | 1.82 | 1.88 | 6.4 |
+| +50 mA offset | neural network | 3.17 | 2.74 | 1.97 | 2.32 | 2.17 | 1.80 | 2.37 | 15.0 |
+
+![All methods compared](results/stage5/method_comparison.png)
+
+![Three methods on UDDS at 10 °C](results/stage5/methods_udds_10degc.png)
+
+**What this shows.**
+
+- **The network is the least accurate method here**: 2.46 % mean RMSE against 0.80 % for the EKF, with errors up to 15 %. It has no physics and no memory of the charge taken out, only a guess from the recent voltage and current. Its estimate jumps from sample to sample, as the UDDS plot shows, where coulomb counting and the EKF move smoothly.
+- **It does not care about the start**, because it has none. That is its one clear gain over coulomb counting.
+- **A current sensor offset hardly changes it** (2.37 % with the offset, 2.46 % without), because 50 mA is small next to the drive cycle currents it looks at.
+- **It is worst in the cold** and on the unseen -20 °C, like the EKF, because the cell's behaviour changes most there.
+- **After the cycle ends**, on UDDS at 10 °C, the network's estimate keeps falling by about 6 % SOC while the cell rests and the true SOC stays the same.
+- **Training data is small**: 25 cycles at five temperatures. A network trained on much more data may do better; this one shows what this data supports.
+
+The EKF is the best overall method on this data: it fixes a wrong start almost at once, partly fixes a sensor offset, and with a right or wrong start stays below 1 % mean RMSE at every temperature except -20 °C. Coulomb counting is the most accurate when its start and sensor are right, which on a real vehicle they often are not.

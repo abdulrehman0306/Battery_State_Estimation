@@ -1,0 +1,20 @@
+{
+  "training_cycles_per_network": {
+    "without_10c": 25,
+    "without_n20c": 24
+  },
+  "main_network": "without_10c",
+  "main_network_test_mean_rmse_percent_per_seed": {
+    "0": 2.479,
+    "1": 2.209,
+    "2": 2.687
+  },
+  "best_epoch_per_network_and_seed": {
+    "without_10c_seed0": 10,
+    "without_10c_seed1": 17,
+    "without_10c_seed2": 6,
+    "without_n20c_seed0": 22,
+    "without_n20c_seed1": 45,
+    "without_n20c_seed2": 10
+  }
+}

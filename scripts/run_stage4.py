@@ -49,15 +49,15 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_DIR))
 
 from src.coulomb_counting import soc_error_metrics  # noqa: E402
+from src.drive_cycles import TEST_CYCLES, usable_drive_cycles  # noqa: E402
 from src.ekf import NoiseSettings, load_grid_model, run_ekf  # noqa: E402
-from src.lg_data import clean_test, list_test_files, load_test  # noqa: E402
+from src.lg_data import clean_test, load_test  # noqa: E402
 from src.reference_soc import reference_soc_percent  # noqa: E402
 
 OUTPUT_DIR = REPO_DIR / "results" / "stage4"
 STAGE1_DIR = REPO_DIR / "results" / "stage1"
 STAGE2_DIR = REPO_DIR / "results" / "stage2"
 
-TEST_CYCLES = ["UDDS", "HWFET", "LA92", "US06"]
 VOLTAGE_NOISE_GRID_V = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2]
 SOC_NOISE_GRID = [0.01, 0.03, 0.1, 0.3, 1.0, 3.0]   # % SOC per sqrt(hour)
 # name: (start SOC the filter assumes in %, current sensor offset in A)
@@ -80,17 +80,6 @@ def style_axis(axis):
     for side in ["left", "bottom"]:
         axis.spines[side].set_color("#bbbbbb")
     axis.tick_params(colors=GREY)
-
-
-def usable_drive_cycles():
-    """Usable drive cycle files (Stage 1 check), with their set."""
-    quality = pd.read_csv(STAGE1_DIR / "drive_cycle_quality.csv")
-    usable = {(row.ambient_temperature_c, row.drive_cycle) for row in quality.itertuples() if row.usable}
-    files = list_test_files()
-    cycles = files[files["kind"] == "drive_cycle"]
-    cycles = cycles[[(r.ambient_temperature_c, r.descriptor) in usable for r in cycles.itertuples()]].copy()
-    cycles["set"] = np.where(cycles["descriptor"].isin(TEST_CYCLES), "test", "tuning")
-    return cycles.reset_index(drop=True)
 
 
 def recovery_time_s(time_s, error_percent):

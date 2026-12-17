@@ -1,0 +1,5 @@
+temperature_c,network,temperature_seen_in_training,mean_rmse_percent,lowest_seed_rmse_percent,highest_seed_rmse_percent,mean_max_abs_error_percent
+10,without_10c,False,2.266,1.800,2.596,6.495
+10,without_n20c,True,1.501,1.286,1.758,5.298
+-20,without_10c,True,3.289,3.111,3.515,12.959
+-20,without_n20c,False,5.954,4.412,6.831,18.119

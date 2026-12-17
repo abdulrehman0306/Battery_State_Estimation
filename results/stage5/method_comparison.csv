@@ -1,0 +1,10 @@
+situation,method,cycles,mean_rmse_percent,worst_max_abs_error_percent
+start_100,coulomb counting,22,0.050,0.296
+offset_plus_50ma,coulomb counting,22,2.143,7.910
+start_60,coulomb counting,22,40.040,40.296
+start_100,EKF 2RC,22,0.802,5.596
+start_60,EKF 2RC,22,0.818,14.002
+offset_plus_50ma,EKF 2RC,22,1.881,6.442
+offset_plus_50ma,neural network,22,2.371,15.037
+start_100,neural network,22,2.458,14.595
+start_60,neural network,22,2.458,14.595
