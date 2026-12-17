@@ -1,0 +1,6 @@
+case,cycles,mean_rmse_percent,worst_max_abs_error_percent,mean_final_error_percent
+as_logged,62,0.040,0.296,-0.053
+offset_plus_10ma,62,0.366,1.525,0.636
+offset_plus_50ma,62,1.959,7.910,3.396
+offset_minus_50ma,62,2.025,8.144,-3.503
+start_60,62,40.029,40.296,-40.053

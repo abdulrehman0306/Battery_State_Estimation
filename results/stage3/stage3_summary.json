@@ -1,0 +1,14 @@
+{
+  "reference_capacity_ah": 2.7782,
+  "drive_cycles": 62,
+  "drive_cycle_hours": [
+    0.77,
+    4.43
+  ],
+  "as_logged_worst_max_abs_error_percent": 0.296,
+  "drift_percent_per_hour": {
+    "offset_plus_10ma": 0.36,
+    "offset_plus_50ma": 1.8,
+    "offset_minus_50ma": -1.8
+  }
+}

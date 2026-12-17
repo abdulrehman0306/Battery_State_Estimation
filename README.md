@@ -150,3 +150,34 @@ Possible reasons, not tested yet:
 ![UDDS at -20 °C, model and measurement](results/stage2/udds_model_n20degc.png)
 
 **1RC against 2RC.** The 2RC model fits the HPPC better, but it beats the 1RC model on only 25 of the 62 drive cycles. Its slow pair (time constant 62 to 1,398 s) is set mainly by the 0.9 A step and the 1 h rest. On a drive cycle that pair builds up more voltage than the cell really shows. A better fit on the test data did not give a better model on new data.
+
+## Stage 3: coulomb counting
+
+`python scripts/run_stage3.py` makes the tables and plots in [results/stage3](results/stage3). Code: [src/coulomb_counting.py](src/coulomb_counting.py).
+
+Coulomb counting is bookkeeping: start from a known SOC and add up the charge that flows in and out.
+
+SOC(t) = SOC at the start + 100 % × (integral of the current over time) / capacity
+
+It needs no model of the cell, but it cannot correct itself. Any error in its inputs stays in the SOC for good.
+
+**Why it looks perfect here.** The reference SOC is itself a coulomb count, made with the tester's lab-grade amp-hour counter and a known full start. Counting the logged current from the right start therefore matches it almost exactly: within 0.30 % SOC on all 62 usable drive cycles (mean RMSE 0.04 %). In a car, neither condition holds: the current sensor is not perfect, and the SOC at the start of a trip is not known exactly. So the cases below add these two errors on purpose. The measured data stays the same; only what the estimator is told changes. The offsets are a demonstration, not the measured error of any real sensor.
+
+| Case | Mean RMSE (% SOC) | Worst error (% SOC) | Mean error at the end (% SOC) |
+|---|---|---|---|
+| Logged current, correct start | 0.04 | 0.30 | -0.05 |
+| +10 mA sensor offset | 0.37 | 1.5 | +0.64 |
+| +50 mA sensor offset | 1.96 | 7.9 | +3.40 |
+| -50 mA sensor offset | 2.03 | 8.1 | -3.50 |
+| Starts at 60 %, truth 100 % | 40.03 | 40.3 | -40.05 |
+
+Over the 62 drive cycles (0.8 to 4.4 hours each). Per-cycle and per-temperature numbers are in [results/stage3](results/stage3).
+
+- **Sensor offset.** The error grows in a straight line with time: 100 % × offset / capacity per hour. That is 0.36 % per hour for 10 mA and 1.8 % per hour for 50 mA with this 2.78 Ah cell. The drive cycles follow that line closely. The cycles at -20 °C show less drift only because they are shorter: each test stops at 95 % of the 1C capacity at its temperature, which is much smaller in the cold. The same arithmetic for a car parked a full day, if the BMS kept counting a 10 mA offset, gives 0.01 A × 24 h / 2.778 Ah = 8.6 % SOC.
+- **Wrong start.** The error is a constant -40 % for the whole cycle. Coulomb counting never notices, because nothing in it looks at the voltage. The estimate even goes below 0 % while the cell still holds charge (the SOC is not clipped, so the error stays visible).
+
+![Coulomb counting drift on UDDS at 25 °C](results/stage3/drift_udds_25degc.png)
+
+![Final error against cycle length](results/stage3/final_error_vs_duration.png)
+
+These are the two weaknesses the Kalman filter in Stage 4 is meant to fix. It uses the Stage 2 model to compare the measured voltage with the voltage the estimated SOC should give, and corrects the SOC.
