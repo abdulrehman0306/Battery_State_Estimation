@@ -14,7 +14,7 @@ One new cell, tested in a thermal chamber at -20, -10, 0, 10, 25 and 40 °C: pul
 
 ### Cell ageing data (KIT)
 
-Luh, M., Blank, T.: *Comprehensive battery aging dataset: capacity and impedance fade measurements of a lithium-ion NMC/C-SiO cell*, Scientific Data 11, 1004 (2024), DOI [10.1038/s41597-024-03831-x](https://doi.org/10.1038/s41597-024-03831-x). Data: RADAR4KIT, result data version 2, DOI [10.35097/1969](https://doi.org/10.35097/1969). Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Luh, M., Blank, T.: *Comprehensive battery aging dataset: capacity and impedance fade measurements of a lithium-ion NMC/C-SiO cell*, Scientific Data 11, 1004 (2024), DOI [10.1038/s41597-024-03831-x](https://doi.org/10.1038/s41597-024-03831-x). Data: RADAR4KIT, result data version 2, DOI [10.35097/1969](https://doi.org/10.35097/1969), and from the log data version 2, DOI [10.35097/kww7jv8ajuvchcah](https://doi.org/10.35097/kww7jv8ajuvchcah), the file `cell_log_age_ultracompr.7z` (Stage 6 uses its 2 s logs of 12 cells). Licence of both: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 228 LG INR18650HG2 cells aged under 76 conditions (calendar ageing, cycling, driving profiles at 0 to 40 °C), with regular check-ups: capacity, pulse resistance and impedance (EIS).
 
@@ -27,7 +27,7 @@ pip install -r requirements.txt
 python scripts/download_data.py
 ```
 
-The LG data downloads automatically (about 120 MB, checksums are checked). The KIT ageing data needs one manual step, because the website asks you to accept its terms of use: `python scripts/download_data.py --ageing-help` prints the steps. The code reads the result files straight from the downloaded archive (`10.35097-1969.tar`, 333 MB, checksums in the archive).
+The LG data downloads automatically (about 120 MB, checksums are checked). The KIT ageing data needs one manual step, because the website asks you to accept its terms of use: `python scripts/download_data.py --ageing-help` prints the steps. The code reads the result files straight from the downloaded archive (`10.35097-1969.tar`, 333 MB, checksums in the archive). Stage 6 also needs one file of the KIT log data (7.1 GB, same manual step, printed by the same command); the code unpacks only the 12 cell logs it uses (about 18 GB) and keeps a compact copy of each.
 
 ## Stage 1: data quality and reference SOC
 
@@ -377,3 +377,85 @@ SOC RMSE in %, mean over the test cycles at each temperature, and the worst sing
 - **Training data is small**: 25 cycles at five temperatures. A network trained on much more data may do better; this one shows what this data supports.
 
 The EKF is the best overall method on this data: it fixes a wrong start almost at once, partly fixes a sensor offset, and with a right or wrong start stays below 1 % mean RMSE at every temperature except -20 °C. Coulomb counting is the most accurate when its start and sensor are right, which on a real vehicle they often are not.
+
+## Stage 6: ageing
+
+`python scripts/run_stage6_fade.py` analyses capacity fade and resistance growth; `python scripts/run_stage6_aged.py` runs the three SOC methods on aged cells. Results in [results/stage6](results/stage6). Code: [src/ageing_trends.py](src/ageing_trends.py), [src/kit_drives.py](src/kit_drives.py).
+
+### Capacity fade and resistance growth
+
+The 228 KIT cells were tested for different lengths of time, so they are compared at the same point: resting (calendar) cells after 300 days, cycled cells after 300 equivalent full cycles (one equivalent full cycle = 3 Ah charged and 3 Ah discharged in total, however it was split up). The value at that point is interpolated between the two check-ups around it. Capacity is measured at room temperature in every check-up (1 A discharge from 4.2 V to 2.5 V), and given as a percentage of the cell's own first check-up: its state of health.
+
+![Calendar fade](results/stage6/calendar_fade.png)
+
+Resting cells: the higher the storage SOC and the warmer, the faster they age. At 0 to 25 °C they kept 92 to 95 % after 300 days; at 40 °C and 90 or 100 % SOC only 88 %. A full cell sits at a high voltage, which drives the side reactions that use up lithium, and heat speeds every reaction up.
+
+![Cyclic fade](results/stage6/cyclic_fade.png)
+
+Cycled cells: the voltage window matters most. Cells cycled over the full range (2.5 to 4.2 V) kept 75 to 86 % after 300 cycles, cells kept between about 10 and 90 % SOC kept 83 to 93 %. Fast charging in the cold is by far the worst: in 9 of the 48 cyclic conditions no cell reached 300 cycles, all with a charge rate of 1C or more at 0 to 25 °C. At 0 °C with +1.67C charging over the full range the cells were at 67 % after 66 cycles. The dataset authors put this down to lithium plating: when the anode cannot take the lithium in fast enough (worse in the cold), lithium metal deposits on its surface and is lost. In one WLTP condition (extra high profile at 0 °C) no cell reached 300 cycles either.
+
+![Resistance against capacity loss](results/stage6/resistance_vs_fade.png)
+
+Resistance (the 10 ms pulse resistance at 50 % SOC, room temperature) grows together with the capacity loss: the correlation over the 196 cells that reached their comparison point is 0.82, and cells that lost about 20 % of their capacity have 15 to 29 % more resistance. Most resting cells lost 5 to 8 % capacity with almost no change in resistance (median +0.4 %); only the warm, full ones grew (up to +36 %).
+
+Tables: [fade_by_condition.csv](results/stage6/fade_by_condition.csv) (all 76 conditions), [fade_by_cell.csv](results/stage6/fade_by_cell.csv).
+
+**Capacity falls monotonically within noise.** A test checks this for every cell. One check-up may read higher than the one before (24 such steps in the whole dataset, at most 36 mAh, for example when the cell was a little warmer). But a capacity that stays above a value the cell had two or more check-ups earlier would mean the cell recovered. This happens only in the authors' documented side experiment (12 cells rested at 10 % SOC for 2.5 days before check-up 24, which brought back part of their loss for a short time; 8 of them show it here), and the test allows exactly those cells at that check-up.
+
+### SOC estimation on aged cells
+
+The capacity and resistance numbers above come from check-ups. To see what ageing does to an SOC estimate, the methods need real drives of aged cells. The KIT log data has them: 12 cells drive a WLTP power profile at 0, 10, 25 and 40 °C (three cells each), each drive starting after a charge to 4.2 V and running half-hour WLTP blocks with short pauses until the cell is empty, about 8 hours. The cells repeat this for up to 600 days, down to 54 % state of health. The logs hold 2 s means of voltage, current and cell temperature.
+
+From each cell, the first complete drive after every check-up is used: 259 drives. For each drive:
+
+- **Reference SOC:** 100 % at the start, minus the charge taken out, divided by the capacity the cell had at that time (interpolated between the check-ups before and after the drive). The start is a little below the check-up's "full", because the profile charge stops at 0.3 A instead of 0.15 A; this is the same for new and aged drives.
+- **Every method assumes a new cell:** coulomb counting and the EKF use the cell's first check-up capacity, the EKF uses the Stage 2 model (fitted on the McMaster cell) and the Stage 4 noise settings, the neural network is the Stage 5 main network (mean of its three seeds). Nothing is tuned on the KIT data.
+
+The comparison of new and aged drives is on the same cells, so the result is the effect of ageing, not of the KIT cells being different cells from the McMaster one.
+
+![SOC error against state of health](results/stage6/error_vs_soh.png)
+
+Mean SOC RMSE over the drives in each state-of-health band:
+
+| State of health | Drives | Coulomb counting | EKF | Neural network |
+|---|---|---|---|---|
+| 95-100 % | 24 | 0.76 % | 1.44 % | 2.50 % |
+| 90-95 % | 22 | 3.88 % | 1.91 % | 2.46 % |
+| 85-90 % | 46 | 6.80 % | 4.29 % | 3.94 % |
+| 80-85 % | 57 | 9.56 % | 5.68 % | 4.57 % |
+| 75-80 % | 72 | 11.89 % | 5.78 % | 4.23 % |
+| 70-75 % | 27 | 13.85 % | 5.44 % | 3.94 % |
+| below 70 % | 11 | 17.82 % | 6.14 % | 5.73 % |
+
+- **Coulomb counting** gets worse in a straight line with the capacity lost. It divides the charge by a capacity the cell no longer has, so its SOC falls too slowly: at the end of a drive at 75-80 % state of health it still shows 21 % when the cell is nearly empty. Nothing in coulomb counting can notice this.
+- **The EKF** limits the damage to about 6 %: the voltage pulls the estimate back, but it still ends a drive about 10 % too high, because its model also counts with the new capacity.
+- **The neural network** hardly changes with age (2.5 % new, about 4 to 6 % aged), because it reads the SOC from voltage and current and never uses a capacity. But it has its own error: on these cells it ends 85 % of the drives too low (by 4 to 16 % on average in each band, even when new), and its largest single error is 25 %. It learnt from one McMaster cell, and a different cell, current profile and sample rate (2 s means instead of 0.1 s samples) move it off.
+
+### A simple model update
+
+The update uses what a BMS could know from recent data: the capacity and pulse resistance measured in the cell's most recent check-up before the drive. Here the check-up stands in for an on-board capacity estimate.
+
+- Coulomb counting: the latest capacity instead of the new one.
+- EKF: the latest capacity, and in a second version also R0 scaled by the measured growth of the 10 ms pulse resistance (factor 0.89 to 1.74 over the drives; measured at room temperature and 50 % SOC, applied at every temperature and SOC).
+- The neural network has no capacity or resistance inside it that could be updated; it would need training on aged-cell data.
+
+![Model update](results/stage6/update_recovery.png)
+
+| State of health | Coulomb counting, updated | EKF, capacity updated | EKF, capacity and R0 updated |
+|---|---|---|---|
+| 95-100 % | 0.21 % | 1.66 % | 1.67 % |
+| 90-95 % | 0.10 % | 0.90 % | 0.91 % |
+| 85-90 % | 0.05 % | 1.43 % | 1.44 % |
+| 80-85 % | 0.03 % | 1.60 % | 1.61 % |
+| 75-80 % | 0.03 % | 2.20 % | 2.09 % |
+| 70-75 % | 0.06 % | 3.32 % | 3.02 % |
+| below 70 % | 0.94 % | 4.76 % | 4.40 % |
+
+- **The capacity is what matters.** Updating it brings the EKF from 5.7 % back to 1.6 % at 80-85 % state of health, close to its error on new cells.
+- **Updating R0 adds little** (0.1 to 0.4 % in the oldest bands, nothing before). Why is not tested here; note that only R0 is scaled, the two RC pairs of the model stay as they were.
+- **Coulomb counting with the right capacity is almost exact** (0.03 to 0.2 %). This flatters it: the reference SOC is built from the same current, so with the right capacity the two can only differ by the change in capacity since the check-up. The 0.94 % below 70 % shows this: those cells lose capacity fast between check-ups. On a vehicle, the capacity itself has to be estimated and is never exact.
+- In the first band the update changes almost nothing (the latest check-up is still close to new); the EKF's 1.4 to 1.7 % there is the error of a model fitted on a different cell.
+
+![Aged drive example](results/stage6/aged_drive_example.png)
+
+Per drive results: [aged_drive_errors.csv](results/stage6/aged_drive_errors.csv), bands: [aged_error_by_soh.csv](results/stage6/aged_error_by_soh.csv).

@@ -144,3 +144,13 @@ def predict_soc_percent(network, features):
     """SOC estimate in percent for every row of features."""
     with torch.no_grad():
         return 100.0 * network(torch.as_tensor(features)).numpy().astype(float)
+
+
+def load_network(path):
+    """A SocNetwork with the weights saved by torch.save(network.state_dict())."""
+    state = torch.load(path, weights_only=True)
+    inputs = len(state["feature_mean"])
+    network = SocNetwork(np.zeros(inputs), np.ones(inputs))
+    network.load_state_dict(state)
+    network.eval()
+    return network

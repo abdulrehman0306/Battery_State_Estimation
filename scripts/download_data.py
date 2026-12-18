@@ -13,8 +13,9 @@ Two datasets are used:
    (Luh and Blank), RADAR4KIT, DOI 10.35097/1969 ("result data",
    about 333 MB), licence CC BY 4.0. The repository asks the user to
    accept its terms of use in the browser before the download starts,
-   so this part is a manual step. Run this script with --ageing-help to
-   print the steps.
+   so this part is a manual step. Stage 6 also uses one file of the KIT
+   log data (DOI 10.35097/kww7jv8ajuvchcah, 7.1 GB). Run this script with
+   --ageing-help to print the steps.
 
 Usage (from the repository folder):
     python scripts/download_data.py            download the LG data
@@ -163,6 +164,13 @@ KIT ageing data (manual download, because the website asks you to accept its ter
  3. Save the downloaded file "10.35097-1969.tar" into this folder:
        {AGEING_DIR}
     Do not unpack it yourself; the loading code in this project does that.
+
+ For Stage 6 (SOC estimation on aged cells) one file of the KIT log data
+ is also needed (DOI 10.35097/kww7jv8ajuvchcah, 7.1 GB, CC BY 4.0):
+ 4. Open https://doi.org/10.35097/kww7jv8ajuvchcah, click the "Content" tab
+    and download only "cell_log_age_ultracompr.7z".
+ 5. Save it into this folder:
+       {AGEING_DIR / "log_age"}
 """)
 
 

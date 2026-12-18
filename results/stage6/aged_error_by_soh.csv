@@ -1,0 +1,43 @@
+soh_band,method,model,drives,mean_rmse_percent,mean_max_abs_error_percent,mean_final_error_percent
+95-100,EKF,capacity and R0 updated,24,1.670,2.320,-1.878
+95-100,EKF,capacity updated,24,1.657,2.303,-1.868
+95-100,EKF,new cell,24,1.435,1.995,-1.363
+95-100,coulomb counting,capacity updated,24,0.212,0.384,0.382
+95-100,coulomb counting,new cell,24,0.755,1.366,1.361
+95-100,neural network,new cell,24,2.502,9.248,-8.269
+90-95,EKF,capacity and R0 updated,22,0.913,1.368,-0.067
+90-95,EKF,capacity updated,22,0.901,1.354,-0.064
+90-95,EKF,new cell,22,1.911,3.775,3.688
+90-95,coulomb counting,capacity updated,22,0.096,0.173,0.172
+90-95,coulomb counting,new cell,22,3.880,7.030,7.006
+90-95,neural network,new cell,22,2.462,6.613,-4.932
+85-90,EKF,capacity and R0 updated,46,1.436,2.304,0.992
+85-90,EKF,capacity updated,46,1.426,2.288,0.953
+85-90,EKF,new cell,46,4.292,7.972,7.691
+85-90,coulomb counting,capacity updated,46,0.053,0.096,0.096
+85-90,coulomb counting,new cell,46,6.802,12.273,12.230
+85-90,neural network,new cell,46,3.941,9.558,-4.163
+80-85,EKF,capacity and R0 updated,57,1.612,2.576,0.647
+80-85,EKF,capacity updated,57,1.598,2.527,0.502
+80-85,EKF,new cell,57,5.684,10.699,9.932
+80-85,coulomb counting,capacity updated,57,0.033,0.059,0.059
+80-85,coulomb counting,new cell,57,9.561,17.133,17.088
+80-85,neural network,new cell,57,4.565,11.327,-6.990
+75-80,EKF,capacity and R0 updated,72,2.087,3.240,0.434
+75-80,EKF,capacity updated,72,2.204,3.450,0.162
+75-80,EKF,new cell,72,5.775,11.549,10.160
+75-80,coulomb counting,capacity updated,72,0.026,0.047,0.046
+75-80,coulomb counting,new cell,72,11.890,21.267,21.208
+75-80,neural network,new cell,72,4.228,11.871,-8.331
+70-75,EKF,capacity and R0 updated,27,3.018,4.353,-1.068
+70-75,EKF,capacity updated,27,3.315,4.774,-1.627
+70-75,EKF,new cell,27,5.438,11.643,10.111
+70-75,coulomb counting,capacity updated,27,0.063,0.114,0.108
+70-75,coulomb counting,new cell,27,13.850,24.719,24.662
+70-75,neural network,new cell,27,3.939,13.535,-10.164
+0-70,EKF,capacity and R0 updated,11,4.396,5.975,-2.294
+0-70,EKF,capacity updated,11,4.761,6.561,-2.969
+0-70,EKF,new cell,11,6.145,12.833,11.577
+0-70,coulomb counting,capacity updated,11,0.945,1.625,1.624
+0-70,coulomb counting,new cell,11,17.825,31.356,31.304
+0-70,neural network,new cell,11,5.726,19.448,-15.615

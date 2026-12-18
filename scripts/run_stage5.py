@@ -22,6 +22,7 @@ Outputs in results/stage5/:
     method_comparison.csv    the one comparison table (test set)
     method_comparison_by_temperature.csv
     stage5_summary.json
+    nn_<network>_seed<n>.pt  trained network weights
     method_comparison.png, nn_training.png, methods_udds_10degc.png
 """
 
@@ -34,6 +35,7 @@ matplotlib.use("Agg")  # draw to files only, no window
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import torch
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_DIR))
@@ -260,6 +262,10 @@ def main():
     data = load_all_cycles(cycles, capacity_ah)
 
     networks, histories = train_all(data)
+    # Keep the trained weights (a few kB each) so later stages can use the
+    # same networks without training them again.
+    for (name, seed), network in networks.items():
+        torch.save(network.state_dict(), OUTPUT_DIR / f"nn_{name}_seed{seed}.pt")
     histories.to_csv(OUTPUT_DIR / "nn_training_history.csv", index=False, float_format="%.4f")
     nn_errors = test_networks(data, networks)
     nn_errors.to_csv(OUTPUT_DIR / "nn_errors.csv", index=False, float_format="%.4f")
